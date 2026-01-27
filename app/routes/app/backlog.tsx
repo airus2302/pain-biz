@@ -49,8 +49,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const items = await Promise.all(
     filteredIdeas.map(async (idea) => {
       const { data: run } = await supabase
-        .from("validation_runs")
-        .select("scores")
+    .from("validation_runs")
+    .select("id, scores")
         .eq("idea_id", idea.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -61,6 +61,17 @@ export async function loader({ request }: Route.LoaderArgs) {
       const average = scores && Object.keys(scores).length
         ? Math.round(total / Object.keys(scores).length)
         : 0
+      const { count: evidenceCount } = await supabase
+        .from("evidence")
+        .select("id", { count: "exact", head: true })
+        .eq("run_id", run?.id ?? "")
+      const priorityScore = Math.round(
+        (scores.frequency ?? 0) * 0.3 +
+          (scores.market ?? 0) * 0.2 +
+          (scores.wtp ?? 0) * 0.2 +
+          (scores.solutions ?? 0) * 0.1 +
+          (evidenceCount ?? 0) * 2
+      )
 
       return {
         id: idea.id,
@@ -69,6 +80,8 @@ export async function loader({ request }: Route.LoaderArgs) {
         frequency: scores.frequency ?? 0,
         wtp: scores.wtp ?? 0,
         status: idea.status ?? "아이디어",
+        evidenceCount: evidenceCount ?? 0,
+        priorityScore,
       }
     })
   )
@@ -76,6 +89,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const sortedItems = [...items].sort((a, b) => {
     if (sort === "score") {
       return b.total - a.total
+    }
+    if (sort === "priority") {
+      return b.priorityScore - a.priorityScore
     }
     return 0
   })
@@ -102,6 +118,8 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
     frequency: number
     wtp: number
     status: string
+    evidenceCount: number
+    priorityScore: number
   }>
   const hasItems = items.length > 0
   const sort = loaderData.sort as string
@@ -152,6 +170,7 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
                 <SelectContent>
                   <SelectItem value="recent">최근 업데이트</SelectItem>
                   <SelectItem value="score">총점 높은 순</SelectItem>
+                  <SelectItem value="priority">우선순위 점수</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -179,17 +198,19 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
                   <div>
                     <p className="font-medium">{item.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      총점 {item.total} · 빈도 {item.frequency} · 지불의사 {item.wtp}
-                    </p>
-                  </div>
-                  <Link
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
-                    to={`/app/idea/${item.id}`}
-                  >
-                    상세 보기
-                  </Link>
+                    총점 {item.total} · 빈도 {item.frequency} · 지불의사 {item.wtp}
+                  </p>
                 </div>
-                <div className="text-xs text-muted-foreground">상태: {item.status}</div>
+                <Link
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                  to={`/app/idea/${item.id}`}
+                >
+                  상세 보기
+                </Link>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                상태: {item.status} · 우선순위 {item.priorityScore} · Evidence {item.evidenceCount}
+              </div>
                 {index < items.length - 1 ? <Separator /> : null}
               </div>
             ))

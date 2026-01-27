@@ -12,6 +12,11 @@ Validated Opportunity app.
 
 ## Required secrets (Supabase project)
 - `SERVICE_ROLE_KEY`
+ - `EVIDENCE_PROVIDER` (default: `kr-news`)
+
+Optional (Perplexity fallback)
+- `PERPLEXITY_API_KEY`
+- `PERPLEXITY_MODEL` (default: `sonar`)
 
 Optional:
 - `SUPABASE_AUTH_REDIRECT_URL` (used by the app UI)
