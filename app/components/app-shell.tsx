@@ -37,6 +37,12 @@ export function AppShell({ title, description, actions, children }: AppShellProp
           </div>
         </div>
       </header>
+      <div className="border-b border-border bg-muted/20">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3 text-xs text-muted-foreground">
+          <span>Free 플랜 · 이번 달 사용량 제한 적용 중</span>
+          <span>Pro 기능은 준비 중입니다.</span>
+        </div>
+      </div>
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-6 py-8 md:grid-cols-[220px_1fr]">
         <aside className="rounded-xl border border-border bg-card p-4">
           <nav className="flex flex-col gap-1">

@@ -39,7 +39,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const { data: evidence } = await supabase
     .from("evidence")
-    .select("dimension, source_name, snippet, collected_at")
+    .select("dimension, source_name, source_url, snippet, collected_at")
     .eq("run_id", params.runId ?? "")
     .order("collected_at", { ascending: false })
 
@@ -108,6 +108,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
   const evidence = loaderData.evidence as Array<{
     dimension: string
     source_name: string
+    source_url: string | null
     snippet: string | null
     collected_at: string | null
   }>
@@ -168,6 +169,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
             <p>• 빈도: 최근 90일 내 언급량 기준</p>
             <p>• 대체재: 솔루션 수와 차별화 가능성</p>
             <p>• 시장/지불의사: 온보딩 정보 기반 추정</p>
+            <p className="text-xs text-muted-foreground">Pro 기능은 준비 중입니다.</p>
           </CardContent>
         </Card>
         <Card className="border border-border">
@@ -207,9 +209,20 @@ export default function Results({ loaderData }: Route.ComponentProps) {
                 <p className="mt-1 text-muted-foreground">
                   {item.snippet ?? "근거 요약이 준비 중입니다."}
                 </p>
-                <button className="mt-3 text-xs text-primary underline underline-offset-4">
-                  출처 열기
-                </button>
+                {item.source_url ? (
+                  <a
+                    className="mt-3 inline-flex text-xs text-primary underline underline-offset-4"
+                    href={item.source_url}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    출처 열기
+                  </a>
+                ) : (
+                  <span className="mt-3 inline-flex text-xs text-muted-foreground">
+                    링크 준비 중
+                  </span>
+                )}
               </div>
             ))
           )}

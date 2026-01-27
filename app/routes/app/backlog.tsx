@@ -5,6 +5,13 @@ import { AppShell } from "~/components/app-shell"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select"
+import {
   Card,
   CardContent,
   CardDescription,
@@ -23,14 +30,24 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { userId, headers, supabase } = await requireUser(request)
+  const url = new URL(request.url)
+  const sort = url.searchParams.get("sort") ?? "recent"
+  const statusFilter = url.searchParams.get("status") ?? "all"
   const { data: ideas } = await supabase
     .from("ideas")
     .select("id, title, status")
     .eq("user_id", userId)
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: sort === "recent" ? false : true })
+
+  const filteredIdeas = (ideas ?? []).filter((idea) => {
+    if (statusFilter === "all") {
+      return true
+    }
+    return (idea.status ?? "아이디어") === statusFilter
+  })
 
   const items = await Promise.all(
-    (ideas ?? []).map(async (idea) => {
+    filteredIdeas.map(async (idea) => {
       const { data: run } = await supabase
         .from("validation_runs")
         .select("scores")
@@ -56,7 +73,21 @@ export async function loader({ request }: Route.LoaderArgs) {
     })
   )
 
-  return data({ items }, { headers })
+  const sortedItems = [...items].sort((a, b) => {
+    if (sort === "score") {
+      return b.total - a.total
+    }
+    return 0
+  })
+
+  return data(
+    {
+      items: sortedItems,
+      sort,
+      statusFilter,
+    },
+    { headers }
+  )
 }
 
 export function action({}: Route.ActionArgs) {
@@ -73,6 +104,8 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
     status: string
   }>
   const hasItems = items.length > 0
+  const sort = loaderData.sort as string
+  const statusFilter = loaderData.statusFilter as string
 
   return (
     <AppShell
@@ -110,6 +143,35 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
           <CardDescription>필터와 정렬로 우선순위를 조정합니다.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <form className="flex flex-wrap gap-3" method="get">
+            <div className="w-full max-w-[180px]">
+              <Select name="sort" defaultValue={sort}>
+                <SelectTrigger>
+                  <SelectValue placeholder="정렬" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">최근 업데이트</SelectItem>
+                  <SelectItem value="score">총점 높은 순</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full max-w-[180px]">
+              <Select name="status" defaultValue={statusFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="상태" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">전체</SelectItem>
+                  <SelectItem value="아이디어">아이디어</SelectItem>
+                  <SelectItem value="검증 중">검증 중</SelectItem>
+                  <SelectItem value="우선 검증">우선 검증</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="submit" variant="outline" size="sm">
+              적용
+            </Button>
+          </form>
           {hasItems ? (
             items.map((item, index) => (
               <div key={item.id} className="space-y-3">
