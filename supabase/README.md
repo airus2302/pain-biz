@@ -7,6 +7,10 @@ Validated Opportunity app.
 - `schema.sql`: Canonical schema snapshot (tables + RLS policies).
 - `migrations/`: Versioned migrations (apply in order).
 
+Schema notes:
+- `ideas.status`: enum-style values `new`, `researching`, `validating`, `paused`, `archived`
+- `pain_points.context_jsonb`: structured guide responses (frequency, current_workaround, cost_or_risk, payer)
+
 ## Edge Functions
 - `functions/validate-painpoint`: Stores pain points, runs, and evidence.
 

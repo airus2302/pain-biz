@@ -26,7 +26,7 @@ create table if not exists ideas (
   title text not null,
   summary text,
   tags text[],
-  status text,
+  status text check (status is null or status in ('new', 'researching', 'validating', 'paused', 'archived')),
   created_at timestamptz default now()
 );
 
@@ -57,6 +57,11 @@ create table if not exists usage_counters (
   runs_count int default 0,
   primary key (user_id, yyyymm)
 );
+
+comment on column pain_points.context_jsonb is
+  'Structured guide responses: frequency, current_workaround, cost_or_risk, payer';
+comment on column ideas.status is
+  'Status enum: new, researching, validating, paused, archived';
 
 alter table profiles enable row level security;
 alter table pain_points enable row level security;

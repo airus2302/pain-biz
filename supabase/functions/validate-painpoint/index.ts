@@ -29,6 +29,85 @@ function gradeFromScore(score: number) {
   return "F"
 }
 
+function normalizeSentence(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return ""
+  const firstSentence = trimmed.split(/[.!?\n]/)[0] ?? trimmed
+  return firstSentence.replace(/["'“”‘’]/g, "").replace(/\s+/g, " ").trim()
+}
+
+function extractKeywords(value: string) {
+  const cleaned = value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (!cleaned) return []
+
+  const stopwords = new Set([
+    "그리고",
+    "하지만",
+    "또한",
+    "그런데",
+    "그래서",
+    "때문에",
+    "합니다",
+    "합니다",
+    "했다",
+    "하는",
+    "되다",
+    "있다",
+  ])
+
+  const unique = new Set<string>()
+  const tokens = cleaned.split(" ").filter((token) => token.length > 1)
+  for (const token of tokens) {
+    if (stopwords.has(token)) continue
+    if (unique.size >= 7) break
+    unique.add(token)
+  }
+
+  return [...unique]
+}
+
+function buildNormalizedProblem(rawText: string, keywords: string[]) {
+  if (keywords.length >= 1) {
+    const phrase = keywords.slice(0, 3).join(" ")
+    return `${phrase} 문제`.trim().slice(0, 120)
+  }
+  return normalizeSentence(rawText).slice(0, 120)
+}
+
+function dedupeEvidence(
+  items: Array<{ title?: string; link?: string; snippet?: string }>
+) {
+  const seenUrls = new Set<string>()
+  const seenHosts = new Set<string>()
+  const deduped: Array<{ title?: string; link?: string; snippet?: string }> = []
+
+  for (const item of items) {
+    const url = item.link?.trim() ?? ""
+    let hostKey = ""
+    if (url) {
+      try {
+        hostKey = new URL(url).host
+      } catch (_error) {
+        hostKey = ""
+      }
+    }
+
+    const urlKey = url.toLowerCase()
+    if (urlKey && seenUrls.has(urlKey)) continue
+    if (hostKey && seenHosts.has(hostKey)) continue
+
+    if (urlKey) seenUrls.add(urlKey)
+    if (hostKey) seenHosts.add(hostKey)
+    deduped.push(item)
+  }
+
+  return deduped
+}
+
 async function fetchEvidence(query: string) {
   const provider = Deno.env.get("EVIDENCE_PROVIDER") ?? "kr-news"
   const fallbackTerms: string[] = []
@@ -491,7 +570,8 @@ serve(async (request) => {
     return jsonResponse(400, { error: "raw_text is required" })
   }
 
-  const normalizedProblem = rawText.slice(0, 120)
+  const keywords = extractKeywords(rawText)
+  const normalizedProblem = buildNormalizedProblem(rawText, keywords)
   const baseScore = clampScore(40 + rawText.length / 2)
   const scores = {
     frequency: clampScore(baseScore + 5),
@@ -538,7 +618,8 @@ serve(async (request) => {
 
   try {
     const provider = Deno.env.get("EVIDENCE_PROVIDER") ?? "public"
-    const results = await fetchEvidence(rawText)
+    const query = keywords.length > 0 ? keywords.join(" ") : rawText
+    const results = dedupeEvidence(await fetchEvidence(query))
     evidenceRows = results.slice(0, 4).map((result, index) => ({
       run_id: run.id,
       dimension: dimensions[index] ?? "기타",
