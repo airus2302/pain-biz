@@ -1,19 +1,20 @@
+import { Check } from "lucide-react"
 import { data } from "react-router"
 
-import type { Route } from "./+types/onboarding"
 import { SiteHeader } from "~/components/site-header"
 import { Button } from "~/components/ui/button"
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from "~/components/ui/card"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { Textarea } from "~/components/ui/textarea"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card"
 import { requireUser } from "~/lib/auth.server"
+import type { Route } from "./+types/onboarding"
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -65,73 +66,91 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
   } | null
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col font-sans">
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-12">
-        <div>
-          <h1 className="text-3xl">온보딩</h1>
-          <p className="text-sm text-muted-foreground">
-            직무와 환경 정보를 입력하면 더 현실적인 점수를 제공합니다.
-          </p>
+      <main className="flex-1 flex items-center justify-center p-6 bg-muted/20">
+        <div className="w-full max-w-2xl space-y-8">
+            <div className="text-center space-y-2">
+                <h1 className="text-3xl font-bold tracking-tight">기본 정보 설정</h1>
+                <p className="text-muted-foreground">
+                    직무와 환경 정보를 입력하면 더 현실적인 점수를 산출할 수 있습니다.
+                </p>
+            </div>
+            
+            <Card className="border border-border shadow-lg">
+            <CardHeader>
+                <CardTitle>프로필 정보</CardTitle>
+                <CardDescription>언제든 설정에서 수정할 수 있습니다.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form className="grid gap-6" method="post">
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <div className="grid gap-2">
+                        <Label htmlFor="job-role">직무</Label>
+                        <Input
+                            id="job-role"
+                            name="jobRole"
+                            defaultValue={profile?.job_role ?? ""}
+                            placeholder="예: 프로덕트 매니저"
+                            className="bg-background/50"
+                        />
+                        </div>
+                        <div className="grid gap-2">
+                        <Label htmlFor="industry">산업</Label>
+                        <Input
+                            id="industry"
+                            name="industry"
+                            defaultValue={profile?.industry ?? ""}
+                            placeholder="예: 헬스케어, SaaS"
+                            className="bg-background/50"
+                        />
+                        </div>
+                    </div>
+                
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <div className="grid gap-2">
+                            <Label htmlFor="team-size">팀 규모</Label>
+                            <Input
+                                id="team-size"
+                                name="teamSize"
+                                defaultValue={profile?.team_size ?? ""}
+                                placeholder="예: 10-50명"
+                                className="bg-background/50"
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="region">지역</Label>
+                            <Input
+                                id="region"
+                                name="region"
+                                defaultValue={profile?.region ?? ""}
+                                placeholder="예: 서울, 부산"
+                                className="bg-background/50"
+                            />
+                        </div>
+                    </div>
+                
+                    <div className="grid gap-2">
+                        <Label htmlFor="tools">주요 업무 툴 (콤마로 구분)</Label>
+                        <Textarea
+                            id="tools"
+                            name="tools"
+                            defaultValue={profile?.tools?.join(", ") ?? ""}
+                            placeholder="예: Notion, Jira, Slack, Figma"
+                            className="bg-background/50 resize-none"
+                            rows={3}
+                        />
+                    </div>
+                    
+                    <div className="pt-4">
+                        <Button className="w-full h-11 text-base font-semibold" type="submit">
+                            저장하고 시작하기
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+            </Card>
         </div>
-        <Card className="border border-border">
-          <CardHeader>
-            <CardTitle>기본 정보</CardTitle>
-            <CardDescription>검증 신호의 정밀도를 높입니다.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="grid gap-4" method="post">
-            <div className="grid gap-2">
-              <Label htmlFor="job-role">직무</Label>
-              <Input
-                id="job-role"
-                name="jobRole"
-                defaultValue={profile?.job_role ?? ""}
-                placeholder="예: 프로덕트 매니저"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="industry">산업</Label>
-              <Input
-                id="industry"
-                name="industry"
-                defaultValue={profile?.industry ?? ""}
-                placeholder="예: 헬스케어, SaaS"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="team-size">팀 규모</Label>
-              <Input
-                id="team-size"
-                name="teamSize"
-                defaultValue={profile?.team_size ?? ""}
-                placeholder="예: 10-50명"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="region">지역</Label>
-              <Input
-                id="region"
-                name="region"
-                defaultValue={profile?.region ?? ""}
-                placeholder="예: 서울, 부산"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="tools">주요 업무 툴</Label>
-              <Textarea
-                id="tools"
-                name="tools"
-                defaultValue={profile?.tools?.join(", ") ?? ""}
-                placeholder="예: Notion, Jira, Slack"
-              />
-            </div>
-              <Button className="w-full" type="submit">
-                저장하고 시작하기
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
       </main>
     </div>
   )

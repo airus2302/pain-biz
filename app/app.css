@@ -30,7 +30,7 @@ body {
   --primary-foreground: #fafafa;
   --secondary: #e2e8f0;
   --secondary-foreground: #1e3a5f;
-  --muted: #e2e8f0;
+  --muted: #f1f5f9;
   --muted-foreground: #64748b;
   --accent: #f59e0b;
   --accent-foreground: #1e3a5f;
@@ -136,10 +136,11 @@ body {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply font-sans bg-background text-foreground;
+    @apply font-sans bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
   }
   h1,
   h2,
@@ -148,5 +149,11 @@ body {
   h5,
   h6 {
     @apply font-heading text-foreground;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
   }
 }

@@ -1,25 +1,26 @@
+import { ArrowRight, ArrowUpDown, Filter, PlusCircle, Search } from "lucide-react"
 import { Link, data } from "react-router"
 
-import type { Route } from "./+types/backlog"
 import { AppShell } from "~/components/app-shell"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
 } from "~/components/ui/card"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "~/components/ui/select"
 import { Separator } from "~/components/ui/separator"
 import { requireUser } from "~/lib/auth.server"
+import type { Route } from "./+types/backlog"
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -93,6 +94,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     if (sort === "priority") {
       return b.priorityScore - a.priorityScore
     }
+    // Default recent (already sorted by query mostly, but fine to keep)
     return 0
   })
 
@@ -125,102 +127,143 @@ export default function Backlog({ loaderData }: Route.ComponentProps) {
   const sort = loaderData.sort as string
   const statusFilter = loaderData.statusFilter as string
 
+  // Top items are highest priority
+  const topItems = [...items].sort((a,b) => b.total - a.total).slice(0, 3);
+
   return (
     <AppShell
       title="아이디어 백로그"
-      description="점수와 상태를 기준으로 비교·정렬합니다."
-      actions={<Button variant="outline">정렬 설정</Button>}
+      description="저장된 기회를 한눈에 비교하고 우선순위를 결정하세요."
+      actions={
+          <Link className={buttonVariants({size: "sm"})} to="/app/new">
+              <PlusCircle className="w-4 h-4 mr-2" />
+              새 아이디어 추가
+          </Link>
+      }
     >
-      <Card className="border border-border">
-        <CardHeader>
-          <CardTitle>Top 3 추천</CardTitle>
-          <CardDescription>가장 높은 총점 기준으로 자동 추천</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {hasItems ? (
-            items.slice(0, 3).map((item) => (
-              <div key={item.id} className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{item.title}</p>
-                  <p className="text-xs text-muted-foreground">총점 {item.total}</p>
-                </div>
-                <Badge variant="secondary">{item.status}</Badge>
-              </div>
-            ))
-          ) : (
-            <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-              아직 저장된 아이디어가 없습니다. 검증 결과에서 백로그에 저장해보세요.
+      <div className="space-y-6">
+        {/* Top Recommendation */}
+        {hasItems && (
+            <div className="grid gap-4 md:grid-cols-3">
+                {topItems.map((item, i) => (
+                    <Card key={item.id} className="border-primary/20 bg-primary/5 shadow-sm">
+                        <CardHeader className="pb-2">
+                           <div className="flex items-center justify-between mb-1">
+                                <Badge variant="outline" className="bg-background text-primary border-primary/20">
+                                    Top {i+1} Pick
+                                </Badge>
+                                <span className="text-2xl font-bold">{item.total}</span>
+                           </div>
+                           <CardTitle className="text-base line-clamp-1">{item.title}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                                <span>빈도 {item.frequency}</span>
+                                <span>•</span>
+                                <span>WTP {item.wtp}</span>
+                            </div>
+                            <Link className={buttonVariants({variant: "secondary", className: "w-full h-8 text-xs"})} to={`/app/idea/${item.id}`}>
+                                상세 분석 보기
+                            </Link>
+                        </CardContent>
+                    </Card>
+                ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
+        )}
 
-      <Card className="border border-border">
-        <CardHeader>
-          <CardTitle>아이디어 리스트</CardTitle>
-          <CardDescription>필터와 정렬로 우선순위를 조정합니다.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form className="flex flex-wrap gap-3" method="get">
-            <div className="w-full max-w-[180px]">
+      <Card className="border border-border shadow-sm">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/50 bg-muted/20 pb-4">
+            <div>
+                 <CardTitle className="text-lg">아이디어 리스트</CardTitle>
+                 <CardDescription>총 {items.length}개의 아이디어가 관리되고 있습니다.</CardDescription>
+            </div>
+            
+          <form className="flex flex-wrap gap-2" method="get">
+            <div className="w-[140px]">
               <Select name="sort" defaultValue={sort}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 bg-background">
                   <SelectValue placeholder="정렬" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="recent">최근 업데이트</SelectItem>
                   <SelectItem value="score">총점 높은 순</SelectItem>
-                  <SelectItem value="priority">우선순위 점수</SelectItem>
+                  <SelectItem value="priority">우선순위 순</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-full max-w-[180px]">
+            <div className="w-[140px]">
               <Select name="status" defaultValue={statusFilter}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 bg-background">
                   <SelectValue placeholder="상태" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">전체</SelectItem>
+                  <SelectItem value="all">전체 상태</SelectItem>
                   <SelectItem value="아이디어">아이디어</SelectItem>
                   <SelectItem value="검증 중">검증 중</SelectItem>
                   <SelectItem value="우선 검증">우선 검증</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <Button type="submit" variant="outline" size="sm">
-              적용
+            <Button type="submit" variant="ghost" size="icon" className="h-9 w-9">
+              <Search className="w-4 h-4" />
             </Button>
           </form>
+        </CardHeader>
+        <CardContent className="p-0">
           {hasItems ? (
-            items.map((item, index) => (
-              <div key={item.id} className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                    총점 {item.total} · 빈도 {item.frequency} · 지불의사 {item.wtp}
-                  </p>
+            <div className="divide-y divide-border/50">
+                <div className="grid grid-cols-[1fr_80px_100px_100px] gap-4 px-6 py-3 text-xs font-medium text-muted-foreground bg-muted/5">
+                    <div>아이디어</div>
+                    <div className="text-center">총점</div>
+                    <div className="text-center">상태</div>
+                    <div className="text-right">액션</div>
                 </div>
-                <Link
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                  to={`/app/idea/${item.id}`}
-                >
-                  상세 보기
-                </Link>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                상태: {item.status} · 우선순위 {item.priorityScore} · Evidence {item.evidenceCount}
-              </div>
-                {index < items.length - 1 ? <Separator /> : null}
-              </div>
-            ))
+              {items.map((item) => (
+               <div key={item.id} className="grid grid-cols-[1fr_80px_100px_100px] gap-4 items-center px-6 py-4 transition-colors hover:bg-muted/10">
+                    <div className="min-w-0">
+                        <Link to={`/app/idea/${item.id}`} className="font-medium hover:underline block truncate md:text-base mb-1">
+                            {item.title}
+                        </Link>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                             <span className="hidden sm:inline-block">우선순위 {item.priorityScore}</span>
+                             <span className="hidden sm:inline-block">•</span>
+                             <span>Evidence {item.evidenceCount}개</span>
+                        </div>
+                    </div>
+                    <div className="text-center">
+                        <div className="inline-flex items-center justify-center font-bold font-heading text-lg">
+                            {item.total}
+                        </div>
+                    </div>
+                    <div className="text-center">
+                        <Badge variant="secondary" className="font-normal text-xs">{item.status}</Badge>
+                    </div>
+                    <div className="text-right">
+                         <Link
+                            className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 px-2" })}
+                            to={`/app/idea/${item.id}`}
+                        >
+                            <span className="hidden sm:inline">상세</span>
+                            <ArrowRight className="h-4 w-4 sm:ml-1" />
+                        </Link>
+                    </div>
+               </div>
+              ))}
+            </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-              아직 백로그 항목이 없습니다.
+            <div className="flex flex-col items-center justify-center min-h-[300px] space-y-4 text-center p-8">
+               <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                    <Search className="h-6 w-6 text-muted-foreground" />
+               </div>
+               <div className="space-y-1">
+                   <p className="font-medium text-lg">결과가 없습니다</p>
+                    <p className="text-sm text-muted-foreground">조건에 맞는 아이디어가 없거나 아직 등록되지 않았습니다.</p>
+               </div>
             </div>
           )}
         </CardContent>
       </Card>
+      </div>
     </AppShell>
   )
 }
